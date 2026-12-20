@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 11 只从 .npmrc 读取 auth/registry 设置，pnpm 自身设置一律写在本文件
+# 允许在 workspace 根目录直接 pnpm add，不再报 ERR_PNPM_ADDING_TO_ROOT
+ignoreWorkspaceRootCheck: true
+
+# 统一收敛各子包共享依赖的版本，子包用 "catalog:" 引用
+catalog:
+  '@types/node': ^22.18.0
+  '@types/react': ^19.3.0
+  '@types/react-dom': ^19.3.0
+  '@vitejs/plugin-react': ^6.1.2
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  typescript: ^5.9.3
+  vite: ^8.3.4
+
+  # 路由相关
+  'react-router-dom': ^7.18.4

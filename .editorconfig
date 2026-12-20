@@ -1,0 +1,15 @@
+# 让编辑器保存时使用与仓库一致的换行与缩进（Prettier 要求 endOfLine: lf）。
+# 没有这份配置时，Windows 上的编辑器会按系统默认写成 CRLF，
+# 于是 prettier --check 会对整个文件报「格式不一致」，与代码本身无关。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false

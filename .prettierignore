@@ -1,0 +1,13 @@
+# 依赖
+node_modules
+
+# 构建产物
+out
+dist
+release
+
+# 锁文件由 pnpm 生成，不手动格式化
+pnpm-lock.yaml
+
+# Markdown 跳过：中文文档的手工排版（表格、示例代码块）比机器重排更重要
+*.md
