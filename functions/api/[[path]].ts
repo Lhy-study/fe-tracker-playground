@@ -20,19 +20,26 @@ export const onRequest = async ({ env, request }: PagesFunctionContext) => {
   }
 
   const url = new URL(request.url);
-
-  // Service binding 需要一个合法的绝对 URL，host 只是占位，
-  // 下游 Worker 看到的 request.url 就是这个值。
-  const target = new URL(url.pathname + url.search);
+  // 保留原始 path + query；host 只是占位符，Worker 看到的 request.url 就是这个值
+  const target = new URL(url.pathname + url.search, 'https://api.internal');
 
   const headers = new Headers(request.headers);
   headers.delete('host');
 
+  const init: RequestInit = { method: request.method, headers, redirect: 'manual' };
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    init.body = request.body;
+  }
+
   try {
-    return await env.API_WORKER.fetch(target);
+
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
+    return await env.API_WORKER.fetch(target, init);
   } catch (err) {
     console.error('[api proxy] upstream failed', {
       path: url.pathname,
+      method: request.method,
       message: (err as Error).message,
     });
     return Response.json({ error: 'upstream unavailable' }, { status: 502 });
