@@ -1,6 +1,14 @@
 # 复制本文件为 .dev.vars 并填入真实值（.dev.vars 已被 .gitignore 排除，不会提交）
+# 注意：.dev.vars 只在本地 wrangler dev 生效，不会被 wrangler deploy 上传；
+# 线上配置见 README「部署到 Cloudflare」：GITHUB_REPO 放 wrangler.jsonc 的 vars，GITHUB_TOKEN 用 wrangler secret put。
+
 # GITHUB_REPO：归档 sourcemap 的仓库，格式 owner/repo
 GITHUB_REPO=Lhy-study/fe-tracker-playground
 
-# GITHUB_TOKEN：fine-grained PAT，仅需 Contents: Read-and-Write（public 仓库可留空）
+# GITHUB_TOKEN：worker 读取 Release / sourcemap 用，fine-grained PAT 仅需 Contents: Read-only；
+# public 仓库可留空（匿名 GitHub API 限流 60 次/小时，worker 有 Cache API 缓存）
 GITHUB_TOKEN=
+
+# GITHUB_RELEASE_TOKEN（可选）：只给本地发布脚本 pnpm release:playground 用，
+# 需要 Contents: Read and write；不配则回退用 GITHUB_TOKEN
+# GITHUB_RELEASE_TOKEN=

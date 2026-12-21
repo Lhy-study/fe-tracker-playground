@@ -145,6 +145,29 @@ pnpm db:reset         # 清空本地 D1 数据
 pnpm db:apply         # 建表
 ```
 
+## 部署到 Cloudflare
+
+`.dev.vars` 只在本地 `wrangler dev` 生效，**不会被 `wrangler deploy` 上传**；线上要单独给 Worker 配置：
+
+| 名称 | 敏感 | 线上配置方式 | 说明 |
+| --- | --- | --- | --- |
+| `GITHUB_REPO` | 否 | `wrangler.jsonc` 的 `vars`（已配 `Lhy-study/fe-tracker-playground`） | 也可在 Dashboard → Worker → Settings → Variables and Secrets 里改 |
+| `GITHUB_TOKEN` | 是 | `wrangler secret put GITHUB_TOKEN` 或 Dashboard 的 Secret | worker 只读 Release / sourcemap，只读 PAT 就够；public 仓库可留空（匿名 API 60 次/小时，有缓存） |
+
+> `GITHUB_RELEASE_TOKEN` 只给本地发布脚本用（需要写权限），不需要配到线上 Worker。
+
+首次部署：
+
+```bash
+cd apps/cloudflare-worker
+pnpm exec wrangler login                                              # 首次
+pnpm exec wrangler d1 execute telemetry --remote --file=./schema.sql  # 线上 D1 建表（仅首次）
+pnpm exec wrangler deploy
+pnpm exec wrangler secret put GITHUB_TOKEN                             # 可选；写入后会立即发布一个新版本
+```
+
+也可以回到仓库根目录执行 `pnpm --filter cloudflare-worker run deploy`。部署后用 Worker 地址验证：`GET https://<worker 地址>/api/telemetry?page=1&pageSize=1`。
+
 ## 技术栈
 
 - **构建**：Vite 8 + pnpm workspace（catalog 统一版本）

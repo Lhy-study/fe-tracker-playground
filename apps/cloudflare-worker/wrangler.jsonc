@@ -2,6 +2,11 @@
   "name": "cloudflare-worker",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  // 线上环境变量（非敏感）。.dev.vars 只用于本地 wrangler dev，不会被 deploy 上传。
+  // 敏感值（GITHUB_TOKEN）不要写在这里：用 `wrangler secret put GITHUB_TOKEN` 或 Dashboard 的 Secret。
+  "vars": {
+    "GITHUB_REPO": "Lhy-study/fe-tracker-playground"
+  },
   "d1_databases": [
     {
       "binding": "DB", // 代码里通过 env.DB 访问
