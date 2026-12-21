@@ -32,6 +32,16 @@
   color: #d8d8d4;
 }
 
+// 深色代码面板：滚动条改用半透明白色，避免默认淡墨色在黑色上看不见
+.detail__json,
+.detail__stack,
+.source__head,
+.source__code {
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
+  --scrollbar-thumb-active: rgba(255, 255, 255, 0.5);
+}
+
 // 源码还原
 .source__state {
   display: flex;

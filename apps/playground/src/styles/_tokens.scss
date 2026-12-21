@@ -12,6 +12,11 @@ $c-line: #e7e7e2;        // 分隔线 / 边框
 $c-line-strong: #cfcfc8; // 强边框
 $c-accent: #0a0a0a;      // 强调（黑），配合白底形成最强对比
 
+// 滚动条：半透明墨色，比强边框更轻，悬浮 / 拖动时逐级加深
+$c-scrollbar: rgba(10, 10, 10, 0.18);
+$c-scrollbar-hover: rgba(10, 10, 10, 0.34);
+$c-scrollbar-active: rgba(10, 10, 10, 0.5);
+
 $radius-sm: 6px;
 $radius-md: 10px;
 $radius-lg: 16px;

@@ -21,6 +21,48 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+// ─── 滚动条：细圆胶囊，浅色底用淡墨、深色代码面板用半透明白 ─────────
+:root {
+  --scrollbar-thumb: rgba(10, 10, 10, 0.18);
+  --scrollbar-thumb-hover: rgba(10, 10, 10, 0.34);
+  --scrollbar-thumb-active: rgba(10, 10, 10, 0.5);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scrollbar-thumb);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+// Firefox 没有 ::-webkit-scrollbar，用标准属性兜底（Chrome 121+ 也支持这两个属性，
+// 但会覆盖上面的 WebKit 定制样式，所以只在没有该伪元素的环境启用）。
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
 // 让 antd 表格滚动条、代码块更贴合黑白质感
 .mono-code {
   font-family: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", monospace;

@@ -37,16 +37,37 @@ button {
   color: t.$c-ink;
 }
 
-// 细滚动条，贴合黑白质感
+// 细圆胶囊滚动条：轨道透明、两侧留白，悬浮 / 拖动时墨色逐级加深
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
-::-webkit-scrollbar-track {
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: t.$c-line-strong;
-  border-radius: 5px;
-  border: 2px solid t.$c-ink;
+  min-height: 36px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: t.$c-scrollbar;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: t.$c-scrollbar-hover;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: t.$c-scrollbar-active;
+}
+
+// Firefox 兜底：标准属性在 Chrome 121+ 也生效，会覆盖 WebKit 定制样式，因此按能力区分。
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: t.$c-scrollbar transparent;
+  }
 }
