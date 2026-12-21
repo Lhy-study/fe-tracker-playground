@@ -17,7 +17,8 @@
     "release:playground": "pnpm --filter playground release",
     "deploy:worker": "pnpm --filter cloudflare-worker deploy",
     "deploy:dashboard": "pnpm --filter dashboard build",
-    "deploy:playground": "pnpm --filter playground... build"
+    "deploy:playground": "pnpm --filter playground... build",
+    "prepare": "husky"
   },
   "author": "howie",
   "license": "ISC",

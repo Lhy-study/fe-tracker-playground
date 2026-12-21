@@ -79,7 +79,7 @@ APP_VERSION=v1.2.0 pnpm --filter playground build
 创建并推送同名 git tag → 创建 GitHub Release → 把 `dist/**/*.map` 上传为 Release assets。
 
 ```bash
-# 前置：把改动 commit 并 push 到 origin（脚本会校验工作区干净、HEAD 与 origin 同步）
+# 手动发布的前置：把改动 commit 并 push 到 origin（脚本会校验工作区干净、HEAD 与 origin 同步）
 git add -A && git commit -m "chore: ..." && git push origin master
 
 # 先预览：只构建 + 打印计划，不写 tag、不调 GitHub
@@ -96,6 +96,18 @@ pnpm --filter playground release
   可在 `.dev.vars` 里单独配置写权限的 `GITHUB_RELEASE_TOKEN`（优先级高于 `GITHUB_TOKEN`）
 - 幂等：同一 release 重复执行会复用已有 tag / Release，删除同名旧 asset 后重传
 - 发布失败（如 403 权限不足）时脚本会给出明确提示
+
+### 提交后自动 release（husky post-commit）
+
+根目录的 `prepare` 会安装 husky。每次 commit 后 `.husky/post-commit` 调用
+`apps/playground/scripts/post-commit-release.mjs`：只有本次提交改到了 `HASH_INPUTS` 范围内的文件
+（playground 应用代码 / SDK 源码 / 相关配置 / lockfile）才自动执行一次
+`pnpm --filter playground release --post-commit` —— 构建、打 tag、推送 tag、创建 GitHub Release
+并上传 `.map`；只改 README、worker、dashboard 等会跳过。
+
+`--post-commit` 模式会跳过默认的「HEAD 与 origin 已同步」校验（commit 刚生成、尚未 push），
+其余校验不变。自动发布失败不会回滚 commit，修好后手动执行 `pnpm release:playground` 即可
+（手动发布仍要求先 commit 并 push）。
 
 ## SourceMap 源码还原（GitHub Release 归档）
 

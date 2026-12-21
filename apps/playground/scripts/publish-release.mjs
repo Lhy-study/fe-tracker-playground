@@ -5,13 +5,15 @@
  * 用法：
  *   pnpm --filter playground release             # 正式发布
  *   pnpm --filter playground release --dry-run   # 只构建 + 打印发布计划，不写 tag、不调 GitHub
+ *   pnpm --filter playground release --post-commit  # husky post-commit 钩子使用：跳过 origin 同步校验
  *
  * 环境变量（会自动从 apps/cloudflare-worker/.dev.vars 间接加载，不会打印）：
  *   GITHUB_TOKEN          需要该仓库 Contents: Read and write（fine-grained PAT）
  *   GITHUB_RELEASE_TOKEN  可选；专给发布用的写权限 token，优先于 GITHUB_TOKEN
  *   GITHUB_REPO           默认 Lhy-study/fe-tracker-playground
  *
- * 一个前提：工作区必须干净、HEAD 已 push 到 origin。
+ * 手动发布的前提：工作区必须干净、HEAD 已 push 到 origin。
+ * --post-commit 模式由 husky post-commit 钩子调用：此时 commit 刚生成、还没 push，跳过 origin 同步校验。
  * release 是内容寻址的（见 vite.config.ts），tag 必须指向「构建所用的那份代码」所在的 commit。
  */
 
@@ -26,6 +28,7 @@ const repoRoot = resolve(appDir, '../..');
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
+const postCommit = args.has('--post-commit');
 
 function fail(message) {
   console.error(`\n✗ ${message}`);
@@ -41,6 +44,7 @@ if (args.has('--help') || args.has('-h')) {
     [
       '用法: pnpm --filter playground release [--dry-run]',
       '流程: build → 内容寻址 release → git tag → 推送 tag → GitHub Release → 上传 dist/**/*.map',
+      '      --post-commit  由 husky post-commit 钩子调用：跳过 origin 同步校验（此时 HEAD 尚未 push）',
     ].join('\n'),
   );
   process.exit(0);
@@ -52,7 +56,9 @@ if (existsSync(devVarsPath) && typeof process.loadEnvFile === 'function') {
   try {
     process.loadEnvFile(devVarsPath);
   } catch (error) {
-    console.warn(`   ⚠ 读取 .dev.vars 失败（忽略，继续用现有环境变量）：${error instanceof Error ? error.message : String(error)}`);
+    console.warn(
+      `   ⚠ 读取 .dev.vars 失败（忽略，继续用现有环境变量）：${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -137,9 +143,7 @@ const status = git(['status', '--porcelain']);
 if (status) {
   const lines = status.split('\n').slice(0, 12).join('\n');
   if (dryRun) {
-    console.warn(
-      '   ⚠ 工作区不干净：正式发布会拒绝（tag 必须指向构建所用代码的 commit）。',
-    );
+    console.warn('   ⚠ 工作区不干净：正式发布会拒绝（tag 必须指向构建所用代码的 commit）。');
     console.warn(`   ${lines}`);
   } else {
     fail(`工作区不干净，无法发布。请先 commit 并 push。\n${lines}`);
@@ -152,7 +156,9 @@ const head = git(['rev-parse', 'HEAD']);
 const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
 console.log(`   HEAD ${head.slice(0, 12)} @ ${branch}`);
 
-if (!dryRun) {
+if (postCommit && !dryRun) {
+  console.log('   [post-commit] 跳过 origin 同步校验（HEAD 刚提交，尚未 push）');
+} else if (!dryRun) {
   const remoteLine = git(['ls-remote', 'origin', `refs/heads/${branch}`], { allowFail: true });
   if (!remoteLine) {
     fail(`无法读取 origin/${branch} 的状态（网络问题或分支未推送）。` + branchHint);
@@ -186,7 +192,9 @@ if (localTag) {
 if (dryRun) {
   console.log('   [dry-run] 将推送 tag 到 origin');
 } else {
-  const remoteTag = git(['ls-remote', '--tags', 'origin', `refs/tags/${release}`], { allowFail: true });
+  const remoteTag = git(['ls-remote', '--tags', 'origin', `refs/tags/${release}`], {
+    allowFail: true,
+  });
   if (remoteTag) {
     console.log('   远端 tag 已存在，跳过推送');
   } else {
@@ -199,7 +207,9 @@ if (dryRun) {
 step(5, 'GitHub Release 与 sourcemap 上传');
 if (dryRun) {
   console.log(`   [dry-run] repo = ${repo}`);
-  console.log(`   [dry-run] 将创建/复用 tag=${release} 的 Release 并上传 ${mapFiles.length} 个 .map`);
+  console.log(
+    `   [dry-run] 将创建/复用 tag=${release} 的 Release 并上传 ${mapFiles.length} 个 .map`,
+  );
   console.log('   [dry-run] 未写 tag、未调用 GitHub API、未上传资产。');
   process.exit(0);
 }
@@ -214,7 +224,9 @@ const apiHeaders = {
 function githubHint(status) {
   if (status === 403 || status === 404) {
     return (
-      '\n提示：发布需要 token 对 ' + repo + ' 具备 Contents: Read and write 权限（fine-grained PAT）。' +
+      '\n提示：发布需要 token 对 ' +
+      repo +
+      ' 具备 Contents: Read and write 权限（fine-grained PAT）。' +
       '若现有 GITHUB_TOKEN 只有只读权限，可在 GitHub 上调高，或新建写权限 token 并在 .dev.vars 中设置 GITHUB_RELEASE_TOKEN。'
     );
   }
@@ -230,21 +242,27 @@ async function github(method, apiPath, { body, allow404 = false } = {}) {
   if (allow404 && res.status === 404) return null;
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`GitHub API ${method} ${apiPath} → ${res.status} ${text.slice(0, 400)}${githubHint(res.status)}`);
+    throw new Error(
+      `GitHub API ${method} ${apiPath} → ${res.status} ${text.slice(0, 400)}${githubHint(res.status)}`,
+    );
   }
   if (res.status === 204) return null;
   return res.json();
 }
 
 const releaseBody = [
-  `## ${release}` ,
+  `## ${release}`,
   '',
   '- 数据来源：`apps/playground` 内容寻址构建（release = 语义版本-应用内容哈希）',
   '- 本 Release 的 assets 为构建产物 sourcemap，供 cloudflare-worker 的 `/api/telemetry/sourcemap` 还原压缩堆栈',
   '- 由 `apps/playground/scripts/publish-release.mjs` 自动发布',
 ].join('\n');
 
-let releaseInfo = await github('GET', `/repos/${repo}/releases/tags/${encodeURIComponent(release)}`, { allow404: true });
+let releaseInfo = await github(
+  'GET',
+  `/repos/${repo}/releases/tags/${encodeURIComponent(release)}`,
+  { allow404: true },
+);
 if (releaseInfo) {
   console.log(`   Release 已存在，复用：${releaseInfo.html_url}`);
 } else {
@@ -276,7 +294,9 @@ for (const file of mapFiles) {
   });
   if (!resp.ok) {
     const text = await resp.text().catch(() => '');
-    throw new Error(`上传 ${name} 失败：${resp.status} ${text.slice(0, 300)}${githubHint(resp.status)}`);
+    throw new Error(
+      `上传 ${name} 失败：${resp.status} ${text.slice(0, 300)}${githubHint(resp.status)}`,
+    );
   }
   const asset = await resp.json();
   console.log(`   已上传 ${name}（${(asset.size / 1024).toFixed(1)} KB）`);
