@@ -4,7 +4,17 @@
   "description": "前端监控 SDK 演练场",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev:worker": "pnpm --filter cloudflare-worker start",
+    "dev:playground": "pnpm --filter playground dev",
+    "dev:dashboard": "pnpm --filter dashboard dev",
+    "build:sdk": "pnpm --filter monitor-sdk build",
+    "build:all": "pnpm --filter monitor-sdk build && pnpm --filter playground build && pnpm --filter dashboard build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "db:apply": "pnpm --filter cloudflare-worker db:apply",
+    "release:playground": "pnpm --filter playground release"
   },
   "author": "howie",
   "license": "ISC",
@@ -21,6 +31,7 @@
     "jiti": "^2.7.0",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
+    "tsup": "^9.0.0",
     "typescript": "catalog:",
     "typescript-eslint": "^8.71.2"
   }

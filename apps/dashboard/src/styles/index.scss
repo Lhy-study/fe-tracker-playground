@@ -1,0 +1,33 @@
+// ─── 仪表盘全局样式（黑白基调：白底黑字，黑色点缀）───────────────
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #f6f6f3;
+  color: #0a0a0a;
+  -webkit-font-smoothing: antialiased;
+}
+
+// 让 antd 表格滚动条、代码块更贴合黑白质感
+.mono-code {
+  font-family: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.mono-muted {
+  color: #8e8e87;
+}

@@ -1,0 +1,49 @@
+@use '../styles/tokens' as t;
+
+.home__hero {
+  margin-bottom: 48px;
+  padding: 48px 0 32px;
+  border-bottom: 1px solid t.$c-line;
+}
+
+.home__eyebrow {
+  margin: 0 0 16px;
+  font-family: t.$font-mono;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: t.$c-paper-faint;
+}
+
+.home__title {
+  margin: 0 0 16px;
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: t.$c-paper;
+}
+
+.home__sub {
+  margin: 0;
+  max-width: 560px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: t.$c-paper-dim;
+}
+
+.home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.home__state {
+  color: t.$c-paper-dim;
+}
+
+.home__state--error {
+  color: t.$c-paper;
+  border: 1px solid t.$c-line-strong;
+  padding: 16px;
+  border-radius: t.$radius-md;
+}

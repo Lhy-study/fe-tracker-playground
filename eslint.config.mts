@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig([
   // 构建产物与依赖目录不参与 lint（ESLint 默认只忽略 node_modules 和 .git）
-  { ignores: ['**/node_modules/**', '**/out/**', '**/dist/**'] },
+  { ignores: ['**/node_modules/**', '**/out/**', '**/dist/**', '**/.wrangler/**'] },
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     plugins: { js },
@@ -36,4 +36,12 @@ export default defineConfig([
   // 代码风格改为由 Prettier 统一负责（配置见 .prettierrc.json），ESLint 只保留语义类检查。
   // 注意导入的是 'eslint-config-prettier/flat'：主入口仍是旧的 eslintrc 格式，不能直接进 flat config。
   eslintConfigPrettier,
+  // 子包覆盖：monitor-sdk 是 patch 框架，内部大量 AnyFn / any[] 是有意为之的
+  // 宽泛化签名（见 replace-handler.ts 注释），关闭 no-explicit-any 规则。
+  {
+    files: ['packages/monitor-sdk/**/*.{ts,mts,cts,js,mjs,cjs}', 'apps/cloudflare-worker/src/types.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
 ]);

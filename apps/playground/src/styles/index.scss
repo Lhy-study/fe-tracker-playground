@@ -1,0 +1,52 @@
+@use './tokens' as t;
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: t.$font-sans;
+  background: t.$c-ink;
+  color: t.$c-paper;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: t.$c-paper;
+  color: t.$c-ink;
+}
+
+// 细滚动条，贴合黑白质感
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: t.$c-line-strong;
+  border-radius: 5px;
+  border: 2px solid t.$c-ink;
+}

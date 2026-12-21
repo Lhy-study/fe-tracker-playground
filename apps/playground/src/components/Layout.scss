@@ -1,0 +1,80 @@
+@use '../styles/tokens' as t;
+
+.layout {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout__bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 32px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid t.$c-line;
+}
+
+.layout__brand {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: t.$c-paper;
+}
+
+.layout__brand-dot {
+  color: t.$c-paper-dim;
+}
+
+.layout__nav {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.layout__nav-item {
+  padding: 8px 14px;
+  border-radius: t.$radius-sm;
+  font-size: 14px;
+  color: t.$c-paper-dim;
+  transition: color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    color: t.$c-paper;
+    background: t.$c-ink-raise;
+  }
+
+  &.is-active {
+    color: t.$c-ink;
+    background: t.$c-accent;
+    font-weight: 600;
+  }
+}
+
+.layout__version {
+  font-family: t.$font-mono;
+  font-size: 12px;
+  color: t.$c-paper-faint;
+}
+
+.layout__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 32px 72px;
+}
+
+.layout__foot {
+  padding: 20px 32px;
+  border-top: 1px solid t.$c-line;
+  font-size: 12px;
+  color: t.$c-paper-faint;
+  text-align: center;
+  letter-spacing: 0.02em;
+}

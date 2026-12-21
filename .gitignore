@@ -2,9 +2,6 @@
 node_modules/
 .pnpm-store/
 
-# 本地试验场
-apps/playground
-
 # 构建产物
 dist/
 out/
@@ -20,9 +17,16 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 
+# Cloudflare Worker 本地开发 secrets（wrangler dev 读取）
+.dev.vars
+.dev.vars.local
+
 # 编辑器 / 系统
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# cloudflare 本地产物
+.wrangler/

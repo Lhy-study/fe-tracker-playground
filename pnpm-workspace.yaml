@@ -9,13 +9,24 @@ ignoreWorkspaceRootCheck: true
 # 统一收敛各子包共享依赖的版本，子包用 "catalog:" 引用
 catalog:
   '@types/node': ^22.18.0
-  '@types/react': ^19.3.0
-  '@types/react-dom': ^19.3.0
+  '@types/react': ~18.2.0
+  '@types/react-dom': ~18.2.0
   '@vitejs/plugin-react': ^6.1.2
-  react: ^19.3.1
-  react-dom: ^19.3.1
+
+  # UI 库：仪表盘用 antd 5（peer react>=16.9，兼容 react 18.2）
+  '@ant-design/icons': ^5.6.1
+  antd: ^5.29.3
+
+  react: 18.2.0
+  react-dom: 18.2.0
+  sass: ^1.109.0
   typescript: ^5.9.3
   vite: ^8.3.4
 
   # 路由相关
   'react-router-dom': ^7.18.4
+
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  workerd: true

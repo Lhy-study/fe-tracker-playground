@@ -1,0 +1,83 @@
+.dash {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash__bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e5e5e0;
+}
+
+.dash__brand {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0a0a0a;
+}
+
+.dash__brand-sub {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #8e8e87;
+}
+
+.dash__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dash__filter {
+  .ant-card-body {
+    padding: 20px;
+  }
+}
+
+// 黑白灰阶的错误类型标签（不用 antd 的彩色预设）
+.ant-tag.type-tag {
+  margin-inline-end: 0;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.ant-tag.type-tag--js {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.ant-tag.type-tag--promise {
+  background: #33332f;
+  color: #ffffff;
+}
+
+.ant-tag.type-tag--resource {
+  background: #ecece7;
+  color: #3f3f3a;
+}
+
+.ant-tag.type-tag--http {
+  background: #ffffff;
+  border-color: #d2d2cb;
+  color: #6c6c65;
+}

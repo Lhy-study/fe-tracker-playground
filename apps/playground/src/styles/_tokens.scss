@@ -1,0 +1,24 @@
+// ─── 黑白高级感设计令牌 ───────────────────────────────────────────────
+// 白色为主背景，黑色作为强调 / 点缀；纯黑白灰阶，不用彩色。
+// 命名沿用「ink = 底色、paper = 前景字」：翻转主题只需换这里的一组值。
+
+$c-ink: #ffffff;         // 主背景（白）
+$c-ink-soft: #f7f7f4;    // 次级背景 / 卡片
+$c-ink-raise: #efefeb;   // 悬浮 / 高亮块
+$c-paper: #0a0a0a;       // 主前景文字（近黑）
+$c-paper-dim: #5f5f59;   // 次级文字
+$c-paper-faint: #8e8e87; // 更弱的说明文字
+$c-line: #e7e7e2;        // 分隔线 / 边框
+$c-line-strong: #cfcfc8; // 强边框
+$c-accent: #0a0a0a;      // 强调（黑），配合白底形成最强对比
+
+$radius-sm: 6px;
+$radius-md: 10px;
+$radius-lg: 16px;
+
+$font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+  "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+$font-mono: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", monospace;
+
+$shadow-card: 0 1px 0 rgba(0, 0, 0, 0.02) inset, 0 10px 28px rgba(0, 0, 0, 0.06);
+$shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.18);
