@@ -1,0 +1,12 @@
+{
+  "name": "cloudflare-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "d1_databases": [
+    {
+      "binding": "DB", // 代码里通过 env.DB 访问
+      "database_name": "telemetry", // 数据库名称（自行替换）
+      "database_id": "a2974846-d664-412b-b5a2-344dcac4e1f3" // 数据库 ID（自行替换）
+    }
+  ]
+}

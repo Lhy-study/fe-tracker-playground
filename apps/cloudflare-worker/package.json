@@ -1,0 +1,25 @@
+{
+  "name": "cloudflare-worker",
+  "version": "1.0.0",
+  "description": "前端追踪事件接收服务，运行于 Cloudflare Worker",
+  "main": "index.js",
+  "scripts": {
+    "start": "wrangler dev",
+    "db:apply": "wrangler d1 execute telemetry --local --file=./schema.sql",
+    "db:reset": "wrangler d1 execute telemetry --local --command=\"DROP TABLE IF EXISTS telemetry\""
+  },
+  "keywords": [
+    "CF",
+    "Worker",
+    "Frontend Tracker"
+  ],
+  "author": "howie",
+  "license": "ISC",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "wrangler": "^4.176.0"
+  },
+  "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31"
+  }
+}

@@ -1,0 +1,6 @@
+# 复制本文件为 .dev.vars 并填入真实值（.dev.vars 已被 .gitignore 排除，不会提交）
+# GITHUB_REPO：归档 sourcemap 的仓库，格式 owner/repo
+GITHUB_REPO=Lhy-study/fe-tracker-playground
+
+# GITHUB_TOKEN：fine-grained PAT，仅需 Contents: Read-and-Write（public 仓库可留空）
+GITHUB_TOKEN=
