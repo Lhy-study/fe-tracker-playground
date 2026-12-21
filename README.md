@@ -2,6 +2,7 @@
 
 前端监控 SDK 演练场：一个模拟真实业务网站（演练场）+ 一个监控仪表盘，
 中间经 Cloudflare Worker 收发数据，并支持通过 GitHub Release 归档的 sourcemap 还原压缩堆栈到源码。
+线上两个前端部署在 Cloudflare Pages，`/api/*` 经 Pages Function 同源转发给 Worker。
 
 ## 仓库结构
 
@@ -145,7 +146,7 @@ pnpm db:reset         # 清空本地 D1 数据
 pnpm db:apply         # 建表
 pnpm deploy:worker     # 部署 Worker（wrangler deploy）
 pnpm deploy:dashboard  # 构建 dashboard（Cloudflare Pages 用）
-pnpm deploy:playground # 构建 playground（Cloudflare Pages 用；需先 pnpm build:sdk）
+pnpm deploy:playground # 构建 playground（Cloudflare Pages 用，会先构建 workspace 依赖 monitor-sdk）
 ```
 
 ## 部署到 Cloudflare
@@ -191,9 +192,9 @@ pnpm deploy:worker
 | Pages 项目 | Build command | Build output directory |
 | --- | --- | --- |
 | 仪表盘 | `pnpm deploy:dashboard` | `apps/dashboard/dist` |
-| 演练场 | `pnpm build:sdk && pnpm deploy:playground` | `apps/playground/dist` |
+| 演练场 | `pnpm deploy:playground` | `apps/playground/dist` |
 
-> `pnpm deploy:playground` 只构建 playground；`packages/monitor-sdk/dist` 已被 `.gitignore` 忽略，干净克隆下必须先 `pnpm build:sdk`，否则会报 `Cannot find module 'monitor-sdk'`。
+> `pnpm deploy:playground` 是 `pnpm --filter playground... build`，会先构建其 workspace 依赖 `monitor-sdk`（`dist` 不入库）。
 
 #### 推荐：本地构建 + 直接上传（Direct Upload）
 
@@ -206,13 +207,14 @@ pnpm --filter cloudflare-worker exec wrangler pages project create fe-tracker-pl
 
 # 仪表盘：构建并上传
 pnpm deploy:dashboard
-pnpm --filter cloudflare-worker exec wrangler pages deploy ../../apps/dashboard/dist --project-name=fe-tracker-dashboard
+pnpm --filter cloudflare-worker exec wrangler --cwd ../.. pages deploy apps/dashboard/dist --project-name=fe-tracker-dashboard
 
-# 演练场：先构建 SDK，再构建并上传
-pnpm build:sdk && pnpm deploy:playground
-pnpm --filter cloudflare-worker exec wrangler pages deploy ../../apps/playground/dist --project-name=fe-tracker-playground
+# 演练场：构建并上传（deploy:playground 会先构建 monitor-sdk）
+pnpm deploy:playground
+pnpm --filter cloudflare-worker exec wrangler --cwd ../.. pages deploy apps/playground/dist --project-name=fe-tracker-playground
 ```
 
+> `wrangler pages deploy` 只从**当前工作目录**下的 `functions/` 读取 Pages Functions。`--cwd ../..` 让 wrangler 回到仓库根，才能把根目录的 `functions/api/[[path]].ts` 一并上传；漏掉它部署照样成功，但 `/api/*` 不会被代理。
 > Direct Upload 创建的项目之后不能切换成 Git 集成，建项目前先想好走哪种方式。
 
 #### 备选：Pages 的 Git 集成（用 Cloudflare 自动构建）
@@ -225,24 +227,38 @@ pnpm --filter cloudflare-worker exec wrangler pages deploy ../../apps/playground
 - **环境变量** 加 `PNPM_VERSION=11.13.0`（Pages 构建镜像默认是 pnpm 10.11.1，本仓库用 pnpm 11）
 - 可选：设置 build watch paths，让 dashboard 只在 `apps/dashboard/**` 变化时构建，playground 加 `packages/monitor-sdk/**`
 
-### 3. 上线后必须处理：前端怎么找到 Worker
+### 3. `/api` 同源代理：前端怎么找到 Worker
 
-本地能用 `/api` 是因为 Vite 有 `server.proxy` 代理到 `localhost:8787`；**Pages 是纯静态站点，没有这个代理**。
-目前 `apps/dashboard/src/api.ts` 和 `apps/playground/src/monitor.ts` 请求的都是相对路径 `/api/...`，直接部署到 `*.pages.dev` 会请求到 Pages 自己（404），接口不通。上线时二选一：
+前端请求的都是相对路径 `/api/...`：本地由 Vite 的 `server.proxy` 代理到 `localhost:8787`；线上由仓库根目录的 Pages Function `functions/api/[[path]].ts` 接手，把 `pathname + search` 原样转发到 `env.API_WORKER`（`/api` 前缀保留，因为 Worker 的路由本身就带 `/api`）。
 
-1. **同域路由**：给 Worker 绑定自定义域名，或配置 `你的域名/api/*` 的 Worker Route，并让 Pages 项目绑到同一个域名 —— 相对路径 `/api` 就能直接命中 Worker；
-2. **补 API 地址配置**：给前端加一个 `VITE_API_BASE_URL`（填 Worker 地址，如 `https://cloudflare-worker.<subdomain>.workers.dev`），让 `api.ts` / `monitor.ts` 在构建时读取（worker 的 CORS 已允许 `*`，跨域可用）。**这一项目前代码里还没实现**。
+在每个 Pages 项目的 **Settings → Variables and Secrets** 里，给 **Production 和 Preview 两个环境**都加一个普通变量：
+
+| 变量 | 值 | 说明 |
+| --- | --- | --- |
+| `API_WORKER` | `https://cloudflare-worker.<subdomain>.workers.dev` | Pages Function 的转发目标；写到 Worker 源站即可，**不要带 `/api` 后缀**，也不要加 `VITE_` 前缀 |
+
+这样前端与 API 同源，不需要 `VITE_API_BASE_URL`，也不用为预览地址配 CORS 或绑定同域路由；以后给 Pages 绑自定义域名时前端代码无需改动。改完变量后重新部署一次 Pages 才会生效。
+
+本地用 `wrangler pages dev` 单独验证 Function 时同样要从仓库根运行并传入绑定：
+
+```bash
+pnpm --filter cloudflare-worker exec wrangler --cwd ../.. pages dev apps/dashboard/dist --binding API_WORKER=http://localhost:8787
+```
+
+日常 `pnpm dev:dashboard` / `pnpm dev:playground` 仍然走 Vite 代理，不受影响。
 
 ### 4. 上线后验证
 
 1. `GET <worker 地址>/api/telemetry?page=1&pageSize=1` 返回 200；
-2. 打开 playground 触发错误，仪表盘能按 release / userId 查到这条数据；
-3. 先 `pnpm release:playground` 发一个包含 `.map` 的 GitHub Release，生产构建采集的 `js` / `promise` 堆栈才能还原源码（dev 堆栈只显示 `DEV_STACK` 提示）。
+2. `GET <pages 地址>/api/telemetry?page=1&pageSize=1` 返回 200，说明 Pages Function 已上传且 `API_WORKER` 生效；否则先检查部署命令是否带了 `--cwd ../..`、变量是否配在对应环境；
+3. 打开 playground 触发错误，仪表盘能按 release / userId 查到这条数据；
+4. 先 `pnpm release:playground` 发一个包含 `.map` 的 GitHub Release，生产构建采集的 `js` / `promise` 堆栈才能还原源码（dev 堆栈只显示 `DEV_STACK` 提示）。
 
 ## 技术栈
 
 - **构建**：Vite 8 + pnpm workspace（catalog 统一版本）
 - **前端**：React 18.2、SCSS（演练场手写黑白主题）/ Ant Design 5（仪表盘）
 - **后端**：Cloudflare Worker + D1（SQLite）
+- **前端托管**：Cloudflare Pages + Pages Functions（`/api/*` 同源代理）
 - **SDK 构建**：tsup（ESM + CJS + d.ts）
 - **SourceMap 还原**：@jridgewell/trace-mapping + GitHub Release API

@@ -38,8 +38,14 @@ export default defineConfig([
   eslintConfigPrettier,
   // 子包覆盖：monitor-sdk 是 patch 框架，内部大量 AnyFn / any[] 是有意为之的
   // 宽泛化签名（见 replace-handler.ts 注释），关闭 no-explicit-any 规则。
+  // functions 下用 ** 通配：页面函数文件名可能含 [ ]（如 [[path]].ts），
+  // 直接在 glob 里写方括号会被当成字符类，导致覆盖块根本不生效。
   {
-    files: ['packages/monitor-sdk/**/*.{ts,mts,cts,js,mjs,cjs}', 'apps/cloudflare-worker/src/types.ts'],
+    files: [
+      'packages/monitor-sdk/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'apps/cloudflare-worker/src/types.ts',
+      'functions/**/*.{ts,mts,cts}',
+    ],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
     },
