@@ -47,6 +47,9 @@ importers:
 
   .:
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261217.1
+        version: 5.20261217.1
       '@commitlint/cli':
         specifier: ^21.2.3
         version: 21.3.0(conventional-commits-parser@7.1.5)(typescript@5.9.3)
@@ -92,19 +95,15 @@ importers:
       typescript-eslint:
         specifier: ^8.71.2
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
+      wrangler:
+        specifier: ^4.176.0
+        version: 4.176.0
 
   apps/cloudflare-worker:
     dependencies:
       '@jridgewell/trace-mapping':
         specifier: ^0.3.31
         version: 0.3.31
-    devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^5.20261217.1
-        version: 5.20261217.1
-      wrangler:
-        specifier: ^4.176.0
-        version: 4.176.0
 
   apps/dashboard:
     dependencies:

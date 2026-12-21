@@ -17,10 +17,6 @@
   ],
   "author": "howie",
   "license": "ISC",
-  "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
-    "wrangler": "^4.176.0"
-  },
   "dependencies": {
     "@jridgewell/trace-mapping": "^0.3.31"
   }
