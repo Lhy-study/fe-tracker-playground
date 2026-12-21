@@ -7,7 +7,8 @@
     "start": "wrangler dev",
     "db:apply": "wrangler d1 execute telemetry --local --file=./schema.sql",
     "db:reset": "wrangler d1 execute telemetry --local --command=\"DROP TABLE IF EXISTS telemetry\"",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "put:secret":"wrangler secret put GITHUB_TOKEN"
   },
   "keywords": [
     "CF",

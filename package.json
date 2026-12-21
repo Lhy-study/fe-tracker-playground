@@ -14,7 +14,10 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "db:apply": "pnpm --filter cloudflare-worker db:apply",
-    "release:playground": "pnpm --filter playground release"
+    "release:playground": "pnpm --filter playground release",
+    "deploy:worker": "pnpm --filter cloudflare-worker deploy",
+    "deploy:dashboard": "pnpm --filter dashboard build",
+    "deploy:playground": "pnpm --filter playground build"
   },
   "author": "howie",
   "license": "ISC",
