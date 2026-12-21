@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Collapse, Descriptions, Drawer, Empty, Spin, Tag, Typography } from 'antd';
 import { fetchSourcemap } from '../api';
 import type { Breadcrumb, SourcemapResult, TelemetryItem } from '../types';
@@ -6,18 +6,78 @@ import './DetailDrawer.scss';
 
 const { Text } = Typography;
 
-/** 从 payload 里提取可还原源码所需的三要素（仅 js/promise 有 stack） */
-function extractSourceRef(item: TelemetryItem) {
+interface SourceRef {
+  filename: string;
+  line: number;
+  column: number;
+  /** 本地 dev server 的堆栈：文件路径本身就是源码，不需要 sourcemap */
+  dev: boolean;
+}
+
+/** 解析 V8/Chrome 堆栈帧：`at fn (url:line:col)` 或 `at url:line:col` */
+function parseStackFrames(stack: string): { url: string; line: number; column: number }[] {
+  const frames: { url: string; line: number; column: number }[] = [];
+  for (const raw of stack.split("\n")) {
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("at ")) continue;
+    const rest = trimmed.slice(3).trim();
+    const open = rest.lastIndexOf(" (");
+    const location = open >= 0 && rest.endsWith(")") ? rest.slice(open + 2, -1) : rest;
+    const match = /^(.+):(\d+):(\d+)$/.exec(location);
+    if (!match) continue;
+    frames.push({ url: match[1]!, line: Number(match[2]), column: Number(match[3]) });
+  }
+  return frames;
+}
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+/** dev server 的堆栈帧：/src/... 或 /node_modules/...；生产构建是 /assets/index-*.js */
+function isDevSource(url: string): boolean {
+  try {
+    const pathname = new URL(url).pathname;
+    return pathname.startsWith("/src/") || pathname.includes("/node_modules/");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 提取可还原源码的位置（仅 js / promise 有堆栈）。
+ *
+ * 优先从 stack 取第一个「同源且不在 node_modules」的业务帧：
+ * - 生产构建下是 /assets/index-xxx.js 的压缩位置，sourcemap 能还原；
+ * - dev 下是 /src/pages/LabPage.tsx 这类源码路径，标记 dev 后不再请求 worker；
+ * - Promise 的 payload.filename / line 不可靠（SDK 解析问题），统一以 stack 为准。
+ */
+function extractSourceRef(item: TelemetryItem): SourceRef | null {
   const p = item.payload;
   if (p.errorType !== "js" && p.errorType !== "promise") return null;
 
-  // 优先取 payload.filename；否则从 stack 首帧里解析文件 / 行 / 列
-  const filename = p.filename;
-  const line = Number(p.line ?? 0);
-  const column = Number(p.column ?? 0);
+  const pageOrigin = originOf(item.page_url);
+  const frame = parseStackFrames(p.stack ?? "").find(
+    (f) =>
+      f.line > 0 &&
+      (pageOrigin === null || originOf(f.url) === pageOrigin) &&
+      !f.url.includes("/node_modules/"),
+  );
+  if (frame) {
+    return { filename: frame.url, line: frame.line, column: frame.column, dev: isDevSource(frame.url) };
+  }
 
-  if (!filename || !line) return null;
-  return { filename, line, column };
+  // 兜底：没有可用堆栈时用 payload 自带的 filename / line / column
+  const fallbackLine = Number(p.line ?? 0);
+  const fallbackColumn = Number(p.column ?? 0);
+  if (p.filename && fallbackLine > 0) {
+    return { filename: p.filename, line: fallbackLine, column: fallbackColumn, dev: isDevSource(p.filename) };
+  }
+  return null;
 }
 
 export function DetailDrawer({ item, onClose }: { item: TelemetryItem | null; onClose: () => void }) {
@@ -110,14 +170,21 @@ export function DetailDrawer({ item, onClose }: { item: TelemetryItem | null; on
   );
 }
 
+const DEV_SOURCE_MESSAGE =
+  "这条堆栈采集自 Vite dev server：文件路径本身就是 TS/TSX 源码（如 /src/pages/LabPage.tsx），" +
+  "不需要 sourcemap 还原。用 pnpm --filter playground preview 打开 4173 端口的构建产物触发错误，" +
+  "才会走生产 sourcemap 还原。";
+
 /** 源码还原面板：独立子组件，用 key 重挂载来重置加载态 */
 function SourcePanel({ item }: { item: TelemetryItem }) {
-  const ref = extractSourceRef(item);
+  // ref 必须是稳定引用：之前每次 render 都新建对象，effect 依赖 [item, ref] 每轮都变，
+  // 于是 setSourcemap → 重渲染 → 再次 fetch，几秒内能打出上百次 sourcemap 请求。
+  const ref = useMemo(() => extractSourceRef(item), [item]);
   const [sourcemap, setSourcemap] = useState<SourcemapResult | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!ref) return;
+    if (!ref || ref.dev) return;
     let cancelled = false;
     fetchSourcemap({
       release: item.release,
@@ -140,6 +207,15 @@ function SourcePanel({ item }: { item: TelemetryItem }) {
       cancelled = true;
     };
   }, [item, ref]);
+
+  if (ref?.dev) {
+    return (
+      <SourceViewer
+        loading={false}
+        result={{ ok: false, reason: "dev_stack", message: DEV_SOURCE_MESSAGE }}
+      />
+    );
+  }
 
   return <SourceViewer loading={loading} result={sourcemap} />;
 }

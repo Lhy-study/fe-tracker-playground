@@ -118,6 +118,21 @@ GITHUB_TOKEN=          # public 仓库可留空；私库需 fine-grained PAT（C
 
 未配置 `GITHUB_REPO` 时，源码还原会优雅降级：只展示原始堆栈文本，不报错、不影响其余功能。
 
+### 本地验证 sourcemap 还原
+
+dev server（5173）里的堆栈是 Vite 转换后的 TS/TSX 源码路径，浏览器已经直接给出源码位置，没有可还原的压缩位置。因此这类堆栈在仪表盘会显示 `DEV_STACK` 提示，不会请求 worker。
+
+要验证 sourcemap 还原，请用生产构建采集的堆栈：
+
+```bash
+pnpm --filter playground build
+pnpm --filter playground preview -- --port 4173   # preview 继承 server.proxy，/api 同样代理到 8787
+```
+
+在 http://localhost:4173/lab 触发错误，再打开仪表盘里这条新上报的详情即可。生产构建的堆栈帧是 `/assets/index-*.js:line:column`，worker 会按 `release` 找到对应的 GitHub Release，拉取 `.map` 还原到源码。
+
+> 本地预览与正式发布的 release 同名（同一份源码算出的内容哈希相同），sourcemap 使用已发布的 release asset。
+
 ## 常用脚本
 
 ```bash

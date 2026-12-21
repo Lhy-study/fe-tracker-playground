@@ -79,9 +79,20 @@ async function cachedFetch(
 
   const resp = await fetch(requestUrl, { headers });
   if (resp.ok) {
-    const copy = resp.clone();
-    copy.headers.set("Cache-Control", `public, max-age=${ttl}`);
-    await cache.put(cacheKey, copy);
+    // fetch 返回的 Response headers 在 Workers 里是 immutable 的，clone 之后也不能 set，
+    // 必须用新的 Headers 重建一个 Response 再写入缓存（否则 cache.put 前就会抛错 → 502）。
+    const cacheHeaders = new Headers(resp.headers);
+    cacheHeaders.set("Cache-Control", `public, max-age=${ttl}`);
+    const snapshot = new Response(resp.clone().body, {
+      status: resp.status,
+      statusText: resp.statusText,
+      headers: cacheHeaders,
+    });
+    try {
+      await cache.put(cacheKey, snapshot);
+    } catch {
+      // 缓存只是加速与限流保护，写缓存失败不应让还原本身失败。
+    }
   }
   return resp;
 }
