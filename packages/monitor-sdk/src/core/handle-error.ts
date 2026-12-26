@@ -1,4 +1,4 @@
-import { replaceHandler } from "../helpers/replace-handler";
+import { replaceHandler } from '../helpers/replace-handler';
 import {
   CaptureRaw,
   CollectorContext,
@@ -7,30 +7,30 @@ import {
   MonitorHttp,
   MonitorXMLHttpRequest,
   ResourceError,
-} from "../types";
-import { getTimestamp } from "../helpers/assist";
+} from '../types';
+import { getTimestamp } from '../helpers/assist';
 
 /** 资源标签名 -> 资源类型，用于归类是哪类资源加载失败 */
 const RESOURCE_TYPE: Record<string, string> = {
-  SCRIPT: "script",
-  LINK: "css",
-  IMG: "img",
-  VIDEO: "video",
-  AUDIO: "audio",
-  SOURCE: "media",
-  TRACK: "media",
-  IFRAME: "iframe",
-  OBJECT: "object",
+  SCRIPT: 'script',
+  LINK: 'css',
+  IMG: 'img',
+  VIDEO: 'video',
+  AUDIO: 'audio',
+  SOURCE: 'media',
+  TRACK: 'media',
+  IFRAME: 'iframe',
+  OBJECT: 'object',
 };
 
 function generateCaptureRaw(payload: any): CaptureRaw {
   return {
-    type: "error",
-    level: "error",
+    type: 'error',
+    level: 'error',
     payload,
     timeStamp: getTimestamp(),
     pageUrl: window.location.href,
-  }
+  };
 }
 
 export function handleJSException(ctx: CollectorContext): Disposer {
@@ -38,7 +38,7 @@ export function handleJSException(ctx: CollectorContext): Disposer {
     if (event.target === window && event instanceof ErrorEvent) {
       // js 执行错误
       const errorInfo: JsExceptionError = {
-        errorType: "js",
+        errorType: 'js',
         filename: event.filename,
         line: event.lineno,
         column: event.colno,
@@ -46,8 +46,8 @@ export function handleJSException(ctx: CollectorContext): Disposer {
       };
 
       ctx.capture({
-        type: "error",
-        level: "error",
+        type: 'error',
+        level: 'error',
         payload: errorInfo,
         timeStamp: getTimestamp(),
         pageUrl: window.location.href,
@@ -64,16 +64,16 @@ export function handleJSException(ctx: CollectorContext): Disposer {
       };
 
       const errorInfo: ResourceError = {
-        errorType: "resource",
+        errorType: 'resource',
         tagName: target.tagName,
-        resourceType: RESOURCE_TYPE[target.tagName] ?? "other",
+        resourceType: RESOURCE_TYPE[target.tagName] ?? 'other',
         // script / img / video 是 src，link 是 href
-        resourceUrl: target.src || target.href || "",
+        resourceUrl: target.src || target.href || '',
       };
 
       ctx.capture({
-        type: "error",
-        level: "error",
+        type: 'error',
+        level: 'error',
         payload: errorInfo,
         timeStamp: getTimestamp(),
         pageUrl: window.location.href,
@@ -84,23 +84,22 @@ export function handleJSException(ctx: CollectorContext): Disposer {
   const rejectionHandle = (event: PromiseRejectionEvent) => {
     if (event.reason instanceof Error) {
       ctx.capture({
-        type: "error",
-        level: "error",
+        type: 'error',
+        level: 'error',
         payload: {
-          errorType: "promise",
-          filename:
-            event.reason?.stack?.split("\n")[1]?.match(/at\s+(.*)/)?.[1] || "",
+          errorType: 'promise',
+          filename: event.reason?.stack?.split('\n')[1]?.match(/at\s+(.*)/)?.[1] || '',
           line:
             event.reason?.stack
-              ?.split("\n")[1]
-              ?.match(/at\s+(.*)/)?.[2]
+              ?.split('\n')[1]
+              ?.match(/at\s+(.*)/)?.[1]
               ?.match(/\d+/)?.[0] || 0,
           column:
             event.reason?.stack
-              ?.split("\n")[1]
-              ?.match(/at\s+(.*)/)?.[3]
+              ?.split('\n')[1]
+              ?.match(/at\s+(.*)/)?.[1]
               ?.match(/\d+/)?.[0] || 0,
-          stack: event.reason?.stack || "",
+          stack: event.reason?.stack || '',
         },
         timeStamp: getTimestamp(),
         pageUrl: window.location.href,
@@ -108,13 +107,13 @@ export function handleJSException(ctx: CollectorContext): Disposer {
     }
   };
 
-  window.addEventListener("error", errHandle, true);
+  window.addEventListener('error', errHandle, true);
 
-  window.addEventListener("unhandledrejection", rejectionHandle);
+  window.addEventListener('unhandledrejection', rejectionHandle);
 
   return () => {
-    window.removeEventListener("error", errHandle, true);
-    window.removeEventListener("unhandledrejection", rejectionHandle);
+    window.removeEventListener('error', errHandle, true);
+    window.removeEventListener('unhandledrejection', rejectionHandle);
   };
 }
 
@@ -133,34 +132,32 @@ export function handleJSException(ctx: CollectorContext): Disposer {
  *   - iframe 走的是导航而非资源抓取，浏览器不保证派发 error 事件，挂监听也没有意义，故不列。
  */
 const targets = [
-  [HTMLImageElement, "src"],
-  [HTMLMediaElement, "src"],
-  [HTMLScriptElement, "src"],
-  [HTMLLinkElement, "href"],
+  [HTMLImageElement, 'src'],
+  [HTMLMediaElement, 'src'],
+  [HTMLScriptElement, 'src'],
+  [HTMLLinkElement, 'href'],
 ] as const;
 
 export function handleResourceError(ctx: CollectorContext): Disposer {
   // 惰性加载，不通过 createElement 创建元素 后进行监听
 
-  if (typeof HTMLElement.prototype.addEventListener !== "function") {
+  if (typeof HTMLElement.prototype.addEventListener !== 'function') {
     return () => {};
   }
 
-  function ensureHook(
-    el: HTMLElement & { src?: string; href?: string; currentSrc?: string },
-  ) {
+  function ensureHook(el: HTMLElement & { src?: string; href?: string; currentSrc?: string }) {
     if (hooked.has(el)) return;
     hooked.add(el);
     el.addEventListener(
-      "error",
+      'error',
       () => {
         if (disposed) return;
 
         const errorInfo: ResourceError = {
-          errorType: "resource",
+          errorType: 'resource',
           tagName: el.tagName,
-          resourceType: RESOURCE_TYPE[el.tagName] ?? "other",
-          resourceUrl: el.src || el.href || el.currentSrc || "",
+          resourceType: RESOURCE_TYPE[el.tagName] ?? 'other',
+          resourceUrl: el.src || el.href || el.currentSrc || '',
         };
         ctx.capture(generateCaptureRaw(errorInfo));
       },
@@ -213,31 +210,30 @@ export function handleResourceError(ctx: CollectorContext): Disposer {
 
 /** 处理 xhr 请求错误 */
 export function handleXHRHttpError(ctx: CollectorContext): Disposer {
-  if (typeof window?.XMLHttpRequest?.prototype !== "object") {
+  if (typeof window?.XMLHttpRequest?.prototype !== 'object') {
     return () => {};
   }
 
-  const originXhrProto = window.XMLHttpRequest
-    .prototype as MonitorXMLHttpRequest;
+  const originXhrProto = window.XMLHttpRequest.prototype as MonitorXMLHttpRequest;
 
   const unPatchXHROpen = replaceHandler(
     originXhrProto,
-    "open",
+    'open',
     function (this: MonitorXMLHttpRequest, ...args) {
       // 收集请求的接口信息
       this.monitor_xhr = {
-        errorType: "http",
+        errorType: 'http',
         method: args[0],
         url: args[1],
         sTime: getTimestamp(),
-        reqType: "xhr",
+        reqType: 'xhr',
       };
     },
   );
 
   const unPatchXHRSend = replaceHandler(
     originXhrProto,
-    "send",
+    'send',
     function (this: MonitorXMLHttpRequest, ...args) {
       const { sTime } = this.monitor_xhr;
 
@@ -248,7 +244,7 @@ export function handleXHRHttpError(ctx: CollectorContext): Disposer {
         self.monitor_xhr.status = self.status;
         self.monitor_xhr.response = self.response;
         self.monitor_xhr.elapsedTime = getTimestamp() - sTime;
-        self.monitor_xhr.errorType = "http";
+        self.monitor_xhr.errorType = 'http';
         self.monitor_xhr.httpErrorType = httpErrorType;
 
         ctx.capture(generateCaptureRaw(self.monitor_xhr));
@@ -260,10 +256,10 @@ export function handleXHRHttpError(ctx: CollectorContext): Disposer {
 
       // HTTP 层失败：请求完成了，只是状态码是 4xx / 5xx
       this.addEventListener(
-        "load",
+        'load',
         function (this: MonitorXMLHttpRequest) {
           if (this.status >= 200 && this.status < 400) return;
-          report(this, "http");
+          report(this, 'http');
         },
         { once: true },
       );
@@ -271,18 +267,18 @@ export function handleXHRHttpError(ctx: CollectorContext): Disposer {
       // 网络层失败：断网 / DNS 失败 / CORS 被拦截 / 连接重置，status 恒为 0。
       // 浏览器安全模型决定这几种情况在页面侧长得一模一样，区分不了。
       this.addEventListener(
-        "error",
+        'error',
         function (this: MonitorXMLHttpRequest) {
-          report(this, "network");
+          report(this, 'network');
         },
         { once: true },
       );
 
       // 超时：业务侧设置了 xhr.timeout 且真的超时才会触发，status 同样是 0
       this.addEventListener(
-        "timeout",
+        'timeout',
         function (this: MonitorXMLHttpRequest) {
-          report(this, "timeout");
+          report(this, 'timeout');
         },
         { once: true },
       );
@@ -299,20 +295,20 @@ export function handleXHRHttpError(ctx: CollectorContext): Disposer {
 
 /** 处理 fetch 请求错误 */
 export function handleFetchHttpError(ctx: CollectorContext): Disposer {
-  if (typeof window?.fetch !== "function") {
+  if (typeof window?.fetch !== 'function') {
     return () => {};
   }
 
   const unPatchFetch = replaceHandler(
     window,
-    "fetch",
+    'fetch',
     function (...args) {
       const [url, config] = args;
       const sTime = getTimestamp();
-      const method = config?.method || "GET";
+      const method = config?.method || 'GET';
 
       const handlerData: MonitorHttp = {
-        errorType: "http",
+        errorType: 'http',
         method,
         url: url.toString(),
         sTime,
@@ -327,37 +323,34 @@ export function handleFetchHttpError(ctx: CollectorContext): Disposer {
       if (input instanceof Request) {
         reqCtx.url = input.url;
       }
-      reqCtx.reqType = "fetch";
+      reqCtx.reqType = 'fetch';
 
       // 统一的上报信封，与上面 XHR 分支保持一致
-      const capture = (payload: any) =>
-        ctx.capture(generateCaptureRaw(payload));
+      const capture = (payload: any) => ctx.capture(generateCaptureRaw(payload));
 
       // 旁路观察返回的 Promise：只挂 then，绝不把它 return 出去，
       // 否则会顶替掉业务方本该拿到的那个 Promise
       response
         .then(async (res) => {
-          const contentType = res.headers.get("content-type") ?? "";
+          // fetch 只在网络层失败时 reject，HTTP 4xx / 5xx 是正常 resolve，
+          if (res.ok) return;
+
+          const contentType = res.headers.get('content-type') ?? '';
 
           // clone() 必须在这里同步调用（业务方此刻还没读 body），
           // 之后再 await 读文本，否则会撞上 "body stream already read"
-          let text = "";
+          let text = '';
           try {
             text = await res.clone().text();
           } catch {
             /* 读不出来就放弃 body */
           }
 
-          // fetch 只在网络层失败时 reject，HTTP 4xx / 5xx 是正常 resolve，
-          if (res.ok) return;
-
           reqCtx.status = res.status;
-          reqCtx.responseType = contentType.includes("json") ? "json" : "text";
+          reqCtx.responseType = contentType.includes('json') ? 'json' : 'text';
           reqCtx.elapsedTime = getTimestamp() - reqCtx.sTime;
           try {
-            reqCtx.response = contentType.includes("json")
-              ? JSON.parse(text)
-              : text;
+            reqCtx.response = contentType.includes('json') ? JSON.parse(text) : text;
           } catch {
             reqCtx.response = text; // 非法 json 就当纯文本
           }
@@ -366,7 +359,7 @@ export function handleFetchHttpError(ctx: CollectorContext): Disposer {
         .catch((err: unknown) => {
           // 只有断网 / 跨域 / 超时这类网络层失败才会走到这里
           reqCtx.status = 0; // 0 = 没拿到响应
-          reqCtx.responseType = "text";
+          reqCtx.responseType = 'text';
           reqCtx.elapsedTime = getTimestamp() - reqCtx.sTime;
 
           capture({

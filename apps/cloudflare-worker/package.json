@@ -4,11 +4,11 @@
   "description": "前端追踪事件接收服务，运行于 Cloudflare Worker",
   "main": "index.js",
   "scripts": {
-    "start": "wrangler dev",
+    "start": "cross-env NO_COLOR=1 wrangler dev",
     "db:apply": "wrangler d1 execute telemetry --local --file=./schema.sql",
     "db:reset": "wrangler d1 execute telemetry --local --command=\"DROP TABLE IF EXISTS telemetry\"",
     "deploy": "wrangler deploy",
-    "put:secret":"wrangler secret put GITHUB_TOKEN"
+    "put:secret": "wrangler secret put GITHUB_TOKEN"
   },
   "keywords": [
     "CF",
